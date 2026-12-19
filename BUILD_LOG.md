@@ -1,27 +1,33 @@
 # Build Log
 
-One entry per working day. This log records what was actually done, in order,
-including where AI assistance was used.
+One entry per day for all six days, in the format the brief asks for. Hours
+are hours worked on the project that day. AI assistance is named where it was
+used.
 
-## Day 1 - 19 December 2026
+## Day 1 — 2026-12-18
+**Hours worked:** 0
+**Shipped today:** Nothing. The shortlist and the assignment arrived at 12:38 pm
+and the brief was read through; no code was written and no repository existed.
+**Learned:** The brief is a six-day take-home worth 100 points, 25 of them
+entrepreneurial, with five pass-fail gates and a fixed list of required files.
+**Stuck on:** Nothing technical. The build had not started.
+**Tomorrow:** Create the repository and get a base app running.
 
-**Goal:** get the repository and the base app in place, nothing more.
+## Day 2 — 2026-12-19
+**Hours worked:** 1
+**Shipped today:** Public repo `meterline-llm-cost-optimizer` with a Next.js 15
+app-router scaffold in TypeScript and Tailwind v4: `package.json`,
+`tsconfig.json`, `next.config.mjs`, `postcss.config.mjs`, `app/layout.tsx`,
+`app/page.tsx`, `app/globals.css`, `.gitignore`, `README.md`. The page is a
+placeholder that says the app is a scaffold. `npm install && npm run build`
+passes with no type errors.
+**Learned:** Tailwind v4 needs the `@tailwindcss/postcss` plugin and a single
+`@import "tailwindcss";` in the stylesheet; there is no `tailwind.config.js`
+step any more. Also that the five-date commit gate means the repo has to exist
+early in the week, not on the last day.
+**Stuck on:** No deployment host set up yet, so there is no live URL.
+**Tomorrow:** Cost engine first slice: a model tier table and a per-request
+cost calculation behind a plain function, with tests. No UI yet.
 
-**Done:**
-
-- Created the public GitHub repository `meterline-llm-cost-optimizer`.
-- Added a Next.js 15 app router scaffold in TypeScript: `package.json`,
-  `tsconfig.json`, `next.config.mjs`, `postcss.config.mjs`.
-- Added Tailwind CSS v4 through `@tailwindcss/postcss` and `app/globals.css`.
-- Added `app/layout.tsx` (page metadata, global styles) and `app/page.tsx`
-  (a placeholder page that says the app is a scaffold).
-- Added `.gitignore` and this log.
-
-**Not done yet:** cost engine, model tier data, pricing sources, tests, UI
-beyond the placeholder, deployment.
-
-**AI assistance:** the scaffold files above were generated with an AI coding
-assistant working from the assignment brief, then reviewed file by file before
-committing. Nothing in the repo so far is
-hand-written beyond the decisions about what to include; later entries will
-mark their own AI-assisted parts.
+**AI assistance so far:** the Day 2 scaffold was generated with an AI coding
+assistant working from the brief, then reviewed file by file before committing.
