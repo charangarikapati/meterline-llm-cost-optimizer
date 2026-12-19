@@ -20,8 +20,8 @@ including where AI assistance was used.
 **Not done yet:** cost engine, model tier data, pricing sources, tests, UI
 beyond the placeholder, deployment.
 
-**AI assistance:** the scaffold files above were generated with an AI
-assistant (Claude, through Instinct) working from the assignment brief, then
-reviewed file by file before committing. Nothing in the repo so far is
+**AI assistance:** the scaffold files above were generated with an AI coding
+assistant working from the assignment brief, then reviewed file by file before
+committing. Nothing in the repo so far is
 hand-written beyond the decisions about what to include; later entries will
 mark their own AI-assisted parts.
