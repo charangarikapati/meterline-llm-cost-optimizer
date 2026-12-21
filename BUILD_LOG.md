@@ -118,3 +118,53 @@ assignment brief. Every price came from the provider's own page and the URL is
 on the record; the tier placement, the lever order and the decision to report
 gaps instead of filling them were mine. The work was written on the 19th and
 the 20th and committed on the 20th, in the order shown above.
+
+## Day 4 — 2026-12-21
+
+**Hours worked:** about 3 hours, evening.
+
+**Shipped today:**
+
+- `lib/workload.ts`: the shape of one workload line (model, requests a month, average input and
+  output tokens, task type, quality requirement, repeated-prefix share, share that can wait) plus
+  validation, the mapping onto the engine, and the read/write helpers for browser storage. The
+  quality requirement gates the downgrade rather than the code guessing what a task tolerates; a
+  zero prefix switches caching off and a zero wait share switches batch off, so neither reports a
+  saving that cannot be taken.
+- `lib/levers.ts`: the batch lever now takes the share of traffic that can wait (`batchShare`),
+  defaulting to 1 so the old behaviour and every existing test are unchanged. Discounting the
+  whole bill when only a fifth of the traffic can wait was the first real bug this caught.
+- `lib/report.ts`: lines to a report — current and optimised totals, per-line saving, a one-
+  sentence reason naming the model to move to and the levers that carry the saving, the three
+  cheapest defensible alternatives, the contribution of each lever, and the headline treatment
+  (>$1,000 a month, $50 to $1,000, under $50).
+- `app/page.tsx`: the form and the results page. Multi-line workload with add and remove, every
+  field the brief lists, state persisted to local storage and restored on reload, then the results:
+  three headline cards, per-line breakdown with the reason, the top-three comparison table, a bar
+  chart of lever contributions, the Meterline call block above $1,000, and the honest "already
+  close to the floor" message with the price-drop signup under $50.
+- `lib/workload.test.ts` and `lib/report.test.ts`: 30 new tests, including that the lever totals
+  add up to the headline saving, that half the batch share saves half as much, that a frontier
+  quality requirement keeps the alternatives in the flagship tier, and that the Meterline call
+  only appears above a thousand a month. Suite now 62 tests, `tsc --noEmit` clean, `next build`
+  clean.
+- `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`: the entrepreneurial files, with
+  the assumptions stated rather than buried. The unit economics work backwards from 3,000 reports
+  a month to five customers, and the $1M ARR section shows the funnel it needs.
+
+**Learned:** the honest branch is the hard one to design. It is easy to render a saving; deciding
+when to tell someone their setup is already fine, and putting the price-drop signup there instead
+of a sales call, is a product decision that has to live in the report rather than in the page, so
+that the page cannot show a call to action the numbers do not support.
+
+**Stuck on:** the lead capture is not wired to a backend yet — the price-drop form saves on the
+device and says so — and the results are not yet shareable by URL. Both are tomorrow's work, with
+the plain-English intake.
+
+**Tomorrow:** the plain-English intake with a schema-checked LLM call and a manual fallback, then
+the results permalink with its link preview, and email capture into a real store.
+
+**AI assistance:** the form, the report builder, the tests and the four documents were written
+with an AI coding assistant (Claude, through Instinct) from the brief, then read, run and tested
+before each commit. The decisions about lever order, what the quality setting is allowed to change,
+and when the page should refuse to sell anything were mine.
