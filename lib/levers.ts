@@ -48,6 +48,12 @@ export type Workload = {
   requestsPerMonth: number;
   /** Fraction of input tokens served from the prompt cache once caching is on. */
   cacheHitShare?: number;
+  /**
+   * Fraction of the monthly volume that can wait up to 24 hours and so can go
+   * through the batch API. Defaults to 1 when the caller says nothing, which is
+   * the old behaviour: batch pricing on everything the model supports it for.
+   */
+  batchShare?: number;
 };
 
 /** One model's slice of the bill. */
@@ -294,6 +300,23 @@ export function cache(
 /** 4. Batch API, on the models that publish a batch discount. */
 export function batch(workload: Workload, cost: Cost): { cost: Cost; result: LeverResult } {
   const before = cost.total;
+  const batchShare = workload.batchShare ?? 1;
+  if (batchShare < 0 || batchShare > 1) {
+    throw new Error("batchShare must be between 0 and 1");
+  }
+  if (batchShare === 0) {
+    return {
+      cost,
+      result: {
+        lever: "batch",
+        status: "disabled",
+        before,
+        after: before,
+        saving: 0,
+        note: "none of this workload can wait, so batch pricing does not apply.",
+      },
+    };
+  }
   const supported = cost.parts.filter((part) => modelOf(part).batchDiscount !== undefined);
 
   if (supported.length === 0) {
@@ -319,8 +342,8 @@ export function batch(workload: Workload, cost: Cost): { cost: Cost; result: Lev
     }
     return {
       ...part,
-      inputUsd: part.inputUsd * (1 - discount),
-      outputUsd: part.outputUsd * (1 - discount),
+      inputUsd: part.inputUsd * (1 - discount * batchShare),
+      outputUsd: part.outputUsd * (1 - discount * batchShare),
     };
   });
 
@@ -333,7 +356,10 @@ export function batch(workload: Workload, cost: Cost): { cost: Cost; result: Lev
       before,
       after: next.total,
       saving: round(before - next.total),
-      note: "batch rates applied to the models that publish them.",
+      note:
+        batchShare === 1
+          ? "batch rates applied to the models that publish them."
+          : `${Math.round(batchShare * 100)}% of the volume moved to batch rates on the models that publish them.`,
     },
   };
 }
