@@ -109,7 +109,11 @@ form + report  ->  POST /api/leads  ->  validateLead -> Supabase (reports, leads
                           |                     |
                     per-IP limit          publicReport() strips email/company
                           |
-                    Resend email with /r/<id>
+                    email with /r/<id>, sent through the
+                    Gmail API as Charan's own address
+                    (Resend is the fallback); if the
+                    sending key is expired or rejected
+                    the page says so and keeps the link
 
 /r/<id>  ->  Supabase select by id  ->  server-rendered page + generated OG image
 ```
