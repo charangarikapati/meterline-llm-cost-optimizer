@@ -55,7 +55,7 @@ produced with an AI coding assistant (Claude, through Instinct) working from the
 brief, reviewed file by file and built and tested before committing. The
 decision about what the engine should and should not contain was mine.
 
-## Day 3 — 20 December 2026
+## Day 3 — 2026-12-20
 
 **Hours worked:** about 4 hours, in two sittings (an early-morning one and an
 evening one).
