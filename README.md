@@ -64,6 +64,17 @@ The Supabase tables are in `supabase/schema.sql`; run it once in the SQL editor.
    means the link on screen. That costs a little honesty in the UI (it has to
    say what is off) and it is why the app never white-screens during a demo.
 
+## What it does with no keys at all
+
+The deployment works out what it can do from its own environment, and says so
+instead of failing when you click. With no model key and no storage key the
+page renders the plain-English box as a switched-off panel that explains why and
+points at the manual form; the save card says shared links are off and that the
+report on screen is the whole thing. The calculator itself is pure code with no
+network call, so it calculates in full. The report route answers with the same
+limit rather than a 404 when storage is absent. Nothing here is a stub that
+pretends to work.
+
 ## What is not done
 
 - No component or end-to-end tests; the checks are unit tests on the pure
