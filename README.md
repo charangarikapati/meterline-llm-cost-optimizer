@@ -13,8 +13,8 @@ Meterline is a fictional company built for the Credex Round 1 take-home.
 
 | | |
 |---|---|
-| ![Form with a workload line](public/screens/form.png) | ![Plain-English intake filling the form](public/screens/intake.png) |
-| ![Results with headline numbers and the lever chart](public/screens/results.png) | ![A public report page](public/screens/report.png) |
+| ![The form and the plain-English box](public/screens/form.png) | ![A description typed into the plain-English box](public/screens/intake.png) |
+| ![Results: $1,080 today, $65 optimised, $12,182 a year](public/screens/results.png) | |
 
 ## Quick start
 
