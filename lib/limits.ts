@@ -44,7 +44,10 @@ export async function checkLeadLimit(ip: string): Promise<LimitDecision> {
 
 export async function checkIntakeLimit(ip: string): Promise<LimitDecision> {
   if (!dbConfig()) {
-    return { allowed: false, reason: "Plain-English intake is off right now." };
+    return {
+      allowed: false,
+      reason: "The plain-English box is switched off in this build. The manual form does the same job.",
+    };
   }
   try {
     const used = await recentCount("llm_calls", ip, hourAgoIso());
@@ -57,7 +60,10 @@ export async function checkIntakeLimit(ip: string): Promise<LimitDecision> {
     }
     return { allowed: true };
   } catch {
-    return { allowed: false, reason: "Plain-English intake is off right now." };
+    return {
+      allowed: false,
+      reason: "The plain-English box is not answering just now. The manual form still works.",
+    };
   }
 }
 
