@@ -1,15 +1,61 @@
 /**
- * The transactional email with the report link, through Resend's REST API.
+ * The transactional email with the report link.
  *
- * If RESEND_API_KEY is unset the send is skipped and reported as skipped, so a
- * lead is never lost because email is not configured; the page still shows the
- * report link.
+ * Sends through the Gmail API on the account that owns the OAuth client, so a
+ * stranger's address receives it without owning a domain. Resend is kept as a
+ * second path for anyone who has a verified sender there. If neither is
+ * configured the send is skipped and reported as skipped, so a lead is never
+ * lost because email is not set up; the page still shows the report link.
  */
 
-export type SendResult = { sent: boolean; skipped?: string; error?: string };
+export type SendResult = { sent: boolean; skipped?: string; error?: string; via?: "gmail" | "resend" };
 
 export function reportUrl(baseUrl: string, id: string): string {
   return `${baseUrl.replace(/\/$/, "")}/r/${id}`;
+}
+
+function base64Url(input: string): string {
+  return Buffer.from(input, "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+type GmailConfig = { clientId: string; clientSecret: string; refreshToken: string; from: string };
+
+function gmailConfig(): GmailConfig | null {
+  const clientId = process.env.GMAIL_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_CLIENT_SECRET;
+  const refreshToken = process.env.GMAIL_REFRESH_TOKEN;
+  const from = process.env.MAIL_FROM;
+  if (!clientId || !clientSecret || !refreshToken || !from) return null;
+  return { clientId, clientSecret, refreshToken, from };
+}
+
+async function gmailAccessToken(config: GmailConfig): Promise<string | null> {
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      refresh_token: config.refreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!response.ok) return null;
+  const data = (await response.json()) as { access_token?: string };
+  return data.access_token ?? null;
+}
+
+function buildMessage(input: { from: string; to: string; subject: string; html: string }): string {
+  const message = [
+    `From: ${input.from}`,
+    `To: ${input.to}`,
+    `Subject: ${input.subject}`,
+    "MIME-Version: 1.0",
+    'Content-Type: text/html; charset="UTF-8"',
+    "",
+    input.html,
+  ].join("\r\n");
+  return base64Url(message);
 }
 
 export async function sendReportEmail(input: {
@@ -18,10 +64,6 @@ export async function sendReportEmail(input: {
   url: string;
   annualSavingUsd: number;
 }): Promise<SendResult> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM ?? "Meterline <onboarding@resend.dev>";
-  if (!key) return { sent: false, skipped: "email is not configured" };
-
   const money = (n: number) =>
     n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -33,22 +75,45 @@ export async function sendReportEmail(input: {
     `<p>Meterline</p>`,
   ].join("\n");
 
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: input.to,
-        subject: "Your Meterline savings report",
-        html,
-      }),
-    });
-    if (!response.ok) {
-      return { sent: false, error: `resend responded ${response.status}` };
+  const gmail = gmailConfig();
+  if (gmail) {
+    try {
+      const token = await gmailAccessToken(gmail);
+      if (!token) return { sent: false, via: "gmail", error: "gmail token exchange failed" };
+      const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          raw: buildMessage({
+            from: gmail.from,
+            to: input.to,
+            subject: "Your Meterline savings report",
+            html,
+          }),
+        }),
+      });
+      if (!response.ok) return { sent: false, via: "gmail", error: `gmail responded ${response.status}` };
+      return { sent: true, via: "gmail" };
+    } catch {
+      return { sent: false, via: "gmail", error: "gmail request failed" };
     }
-    return { sent: true };
-  } catch {
-    return { sent: false, error: "resend request failed" };
   }
+
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey) {
+    const from = process.env.RESEND_FROM ?? "Meterline <onboarding@resend.dev>";
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+        body: JSON.stringify({ from, to: input.to, subject: "Your Meterline savings report", html }),
+      });
+      if (!response.ok) return { sent: false, via: "resend", error: `resend responded ${response.status}` };
+      return { sent: true, via: "resend" };
+    } catch {
+      return { sent: false, via: "resend", error: "resend request failed" };
+    }
+  }
+
+  return { sent: false, skipped: "email is not configured" };
 }
