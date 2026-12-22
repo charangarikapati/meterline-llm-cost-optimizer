@@ -59,13 +59,22 @@ export function estimateCallCostUsd(promptTokens: number, outputTokens: number):
   return (promptTokens / 1_000_000) * 0.3 + (outputTokens / 1_000_000) * 2.5;
 }
 
+/** True when a model key is present, so the plain-English box can be offered. */
+export function intakeConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY);
+}
+
 export async function runIntake(
   description: string,
   options: { apiKey?: string; fetchImpl?: typeof fetch } = {},
 ): Promise<IntakeOutcome> {
   const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return { ok: false, kind: "disabled", error: "Plain-English intake is off right now." };
+    return {
+      ok: false,
+      kind: "disabled",
+      error: "The plain-English box is switched off in this build. The manual form does the same job.",
+    };
   }
   const text = description.trim();
   if (!text) {
