@@ -287,3 +287,20 @@ special build.
 **AI assistance:** the wiring was done by the AI coding assistant (Claude,
 through Instinct) at Charan's instruction, with the keys entered directly into
 Vercel and never written into the repository.
+
+## Day 5, 10:35 PM: the email leg is live
+
+The Gmail OAuth client now exists on the same Google Cloud project as the Gemini
+key, with one scope: send mail as Charan. The client id, client secret, refresh
+token and sender address are production environment variables in Vercel. A
+direct send through the Gmail API from the app's credentials returned a message
+id, so the path works end to end.
+
+One honest limit, recorded here rather than discovered later: the OAuth app is
+External and still in Testing, so the consent screen is unverified and the
+100-user cap applies. That is fine for this assignment and would not be for a
+real product, which would need Google's verification.
+
+**AI assistance:** the console work, the token exchange and this entry were done
+by the AI coding assistant (Claude, through Instinct) with Charan's approval of
+the Google prompt and the consent screen.
