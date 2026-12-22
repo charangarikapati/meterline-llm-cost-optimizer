@@ -81,3 +81,12 @@ than crashing. The provider list covers the six the brief requires.
 - Browser storage across browsers. It is `localStorage` with a try/catch around
   it, so a browser that refuses storage loses the saved workload but not the
   page.
+
+## lib/intake.test.ts (8 tests)
+
+The model's output is the only untrusted input in the app, so it gets the most
+suspicious tests: a good payload is accepted and keeps the values it stated; an
+unknown model id is rejected outright; more than six lines is rejected; absurd
+numbers are clamped instead of trusted; `60` is read as 60%; unknown task types
+fall back to chat; `inferred` is filtered to the eight known field names; and
+non-JSON text is an error, never a crash.
