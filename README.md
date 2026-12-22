@@ -79,6 +79,13 @@ pretends to work.
 
 - No component or end-to-end tests; the checks are unit tests on the pure
   functions plus a manual pass through the UI.
+- The email leg sends from Charan's own Gmail address, through an OAuth client on
+  his Google Cloud project, with one scope (`gmail.send`). The OAuth app is
+  External and still in Testing, so the consent screen is unverified and Google's
+  100-user cap applies; the refresh token is issued under that status. That is
+  enough to prove the path works and not what a real product would ship, which
+  would need Google's verification. Mail arriving in a stranger's inbox therefore
+  comes from a personal Gmail address, not from a domain Meterline owns.
 - The email leg is not live on the deployed build. Saving a report creates the
   public link and stores it, and the page then says "email is not configured"
   rather than pretending it sent something. The code path is the Gmail API
