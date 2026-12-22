@@ -34,7 +34,17 @@ export function emailConfigured(): boolean {
   return Boolean(gmailConfig()) || Boolean(process.env.RESEND_API_KEY);
 }
 
-async function gmailAccessToken(config: GmailConfig): Promise<string | null> {
+type TokenResult = { ok: true; token: string } | { ok: false; reason: string };
+
+/**
+ * Exchange the stored refresh token for an access token.
+ *
+ * Google expires refresh tokens issued to a Testing-mode OAuth app after seven
+ * days. When that happens the token endpoint answers 400 `invalid_grant`, and
+ * the caller turns it into a plain sentence for the visitor rather than a 500:
+ * the report link is already on screen and still works.
+ */
+async function gmailAccessToken(config: GmailConfig): Promise<TokenResult> {
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -45,9 +55,14 @@ async function gmailAccessToken(config: GmailConfig): Promise<string | null> {
       grant_type: "refresh_token",
     }),
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    const expired = body.includes("invalid_grant");
+    return { ok: false, reason: expired ? "the sending key has expired" : "the sending key was rejected" };
+  }
   const data = (await response.json()) as { access_token?: string };
-  return data.access_token ?? null;
+  if (!data.access_token) return { ok: false, reason: "the sending key returned no token" };
+  return { ok: true, token: data.access_token };
 }
 
 function buildMessage(input: { from: string; to: string; subject: string; html: string }): string {
@@ -83,8 +98,9 @@ export async function sendReportEmail(input: {
   const gmail = gmailConfig();
   if (gmail) {
     try {
-      const token = await gmailAccessToken(gmail);
-      if (!token) return { sent: false, via: "gmail", error: "gmail token exchange failed" };
+      const auth = await gmailAccessToken(gmail);
+      if (!auth.ok) return { sent: false, via: "gmail", error: auth.reason };
+      const token = auth.token;
       const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
         method: "POST",
         headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -97,7 +113,15 @@ export async function sendReportEmail(input: {
           }),
         }),
       });
-      if (!response.ok) return { sent: false, via: "gmail", error: `gmail responded ${response.status}` };
+      if (!response.ok) {
+        const status = response.status;
+        const rejected = status === 401 || status === 403;
+        return {
+          sent: false,
+          via: "gmail",
+          error: rejected ? "the sending key was rejected" : `gmail answered ${status}`,
+        };
+      }
       return { sent: true, via: "gmail" };
     } catch {
       return { sent: false, via: "gmail", error: "gmail request failed" };
