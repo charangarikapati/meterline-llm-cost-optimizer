@@ -12,7 +12,7 @@ import { parseIntakeResponse } from "./intake-schema";
 import type { IntakeLine } from "./intake-schema";
 import { MODELS } from "./models";
 
-export const INTAKE_MODEL = "gemini-2.5-flash";
+export const INTAKE_MODEL = "gemini-3.1-flash-lite";
 export const INTAKE_TIMEOUT_MS = 12_000;
 export const MAX_DESCRIPTION_CHARS = 1_200;
 
@@ -53,8 +53,9 @@ type GeminiResponse = {
 
 /** Rough cost of one intake call, in dollars, for the daily cap. */
 export function estimateCallCostUsd(promptTokens: number, outputTokens: number): number {
-  // gemini-2.5-flash list prices at the time of writing: $0.30 per 1M input,
-  // $2.50 per 1M output. Rounded up so the cap errs on the safe side.
+  // Deliberately conservative: the cap is a ceiling on spend, so this uses a
+  // frontier-ish rate rather than the cheapest published one. That means the
+  // ceiling trips earlier than a true cost, never later.
   return (promptTokens / 1_000_000) * 0.3 + (outputTokens / 1_000_000) * 2.5;
 }
 
