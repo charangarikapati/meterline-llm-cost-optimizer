@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import { parseIntakeResponse, validateIntakePayload, MAX_LINES } from "./intake-schema";
+import { intakeConfigured } from "./intake";
 
 const good = {
   lines: [
@@ -77,5 +78,23 @@ describe("model output validation", () => {
 
   it("rejects an empty line list", () => {
     expect(validateIntakePayload({ lines: [] }).ok).toBe(false);
+  });
+});
+
+describe("intakeConfigured", () => {
+  const saved = process.env.GEMINI_API_KEY;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = saved;
+  });
+
+  it("is false with no key, so the page can say the box is off", () => {
+    delete process.env.GEMINI_API_KEY;
+    expect(intakeConfigured()).toBe(false);
+  });
+
+  it("is true once a key is present", () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    expect(intakeConfigured()).toBe(true);
   });
 });
