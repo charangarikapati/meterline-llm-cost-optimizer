@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { runIntake, estimateCallCostUsd, MAX_DESCRIPTION_CHARS } from "@/lib/intake";
+import { runIntake, estimateCallCostUsd, intakeConfigured, MAX_DESCRIPTION_CHARS } from "@/lib/intake";
+import { dbConfig } from "@/lib/db";
 import { checkIntakeLimit, recordModelCall } from "@/lib/limits";
 
 export const runtime = "nodejs";
@@ -37,7 +38,11 @@ export async function POST(request: Request) {
 
   const limit = await checkIntakeLimit(ip);
   if (!limit.allowed) {
-    return NextResponse.json({ ok: false, error: limit.reason }, { status: 429 });
+    const configured = Boolean(dbConfig()) && intakeConfigured();
+    return NextResponse.json(
+      { ok: false, code: configured ? "rate_limited" : "not_configured", error: limit.reason },
+      { status: 429 },
+    );
   }
 
   const outcome = await runIntake(description);
@@ -54,7 +59,10 @@ export async function POST(request: Request) {
   });
 
   if (!outcome.ok) {
-    return NextResponse.json({ ok: false, error: outcome.error }, { status: 200 });
+    return NextResponse.json(
+      { ok: false, code: outcome.kind, error: outcome.error },
+      { status: 200 },
+    );
   }
 
   return NextResponse.json({ ok: true, lines: outcome.lines, notes: outcome.notes });
