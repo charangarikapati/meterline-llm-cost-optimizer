@@ -10,7 +10,7 @@ customer will act on should not be sampled.
 
 ## The intake prompt
 
-Sent as a single user turn to `gemini-2.5-flash` with
+Sent as a single user turn to `gemini-3.1-flash-lite` with
 `responseMimeType: "application/json"`, `temperature: 0` and
 `maxOutputTokens: 900`.
 
