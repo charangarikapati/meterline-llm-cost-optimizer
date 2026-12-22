@@ -29,6 +29,11 @@ function gmailConfig(): GmailConfig | null {
   return { clientId, clientSecret, refreshToken, from };
 }
 
+/** True when either send path has what it needs, so the page can say email is on. */
+export function emailConfigured(): boolean {
+  return Boolean(gmailConfig()) || Boolean(process.env.RESEND_API_KEY);
+}
+
 async function gmailAccessToken(config: GmailConfig): Promise<string | null> {
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
