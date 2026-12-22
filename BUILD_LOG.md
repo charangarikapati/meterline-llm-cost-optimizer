@@ -15,55 +15,45 @@ entrepreneurial, with five pass-fail gates and a fixed list of required files.
 **Tomorrow:** Create the repository and get a base app running.
 
 ## Day 2 — 2026-12-19
-**Hours worked:** 2
+
+**Hours worked:** about 5 hours, in two sittings.
+
 **Shipped today:** Public repo `meterline-llm-cost-optimizer` with a Next.js 15
 app-router scaffold in TypeScript and Tailwind v4 (`package.json`,
 `tsconfig.json`, `next.config.mjs`, `postcss.config.mjs`, `app/layout.tsx`,
 `app/page.tsx`, `app/globals.css`, `.gitignore`, `README.md`), building clean.
 Then deployed it: live at https://meterline-llm-cost-optimizer-weld.vercel.app/,
-build Ready, and confirmed it answers with no login in a private window. Also
-written today but committed on 20 December, so it appears in Day 3's git
-history rather than this one: `lib/cost.ts`, the cost maths with no prices in
-it, and `lib/cost.test.ts`, 14 passing tests.
+build Ready, and confirmed it answers with no login in a private window.
+
+The second sitting was the cost engine, `lib/cost.ts`, with 14 tests in
+`lib/cost.test.ts`. It holds no prices: `costOfRequest`,
+`costOfRepeatedRequests`, `monthlyCost`, `savingFraction` and `formatUsd` take a
+price as an argument, so the arithmetic can be tested without the price table
+existing yet. Inputs are validated, so a negative token count or a NaN price
+throws instead of producing a quiet wrong number. Written on the 19th and
+committed on the 20th, so it appears in Day 3's git history rather than this
+one.
+
 **Learned:** Tailwind v4 needs the `@tailwindcss/postcss` plugin and a single
-`@import "tailwindcss";`, with no `tailwind.config.js` step. Also that a Vercel
-deployment URL sits behind SSO while the production domain does not, and that
-the five-date commit gate means the repo has to exist early in the week.
-**Stuck on:** Nothing blocking. Deployment resolved today.
+`@import "tailwindcss";`, with no `tailwind.config.js` step. A Vercel
+deployment URL sits behind SSO while the production domain does not, and the
+five-date commit gate means the repo has to exist early in the week. On the
+engine: keeping prices out of the maths is what makes the maths testable. The
+first version read prices from a module and every test had to know a real price
+to assert anything; splitting the two meant the tests could use round numbers
+and the price table could change without touching them.
+
+**Stuck on:** Nothing blocking. Deployment resolved today. The open question was
+where the price table should live and how to keep a source per model, which
+became Day 3.
+
 **Tomorrow:** The model table and the pricing data that feeds it, then the cost
 engine wired to real prices and the pricing levers, with tests.
 
-**AI assistance so far:** the scaffold, the deployment steps and the Day 2-3
-cost maths were produced with an AI coding assistant working from the brief,
-reviewed file by file and built and tested before committing.
-
-## Day 2 — 19 December 2026
-
-**Hours worked:** about 3 hours.
-
-**Shipped today:** the cost engine, `lib/cost.ts`, with 14 tests in
-`lib/cost.test.ts`. It holds no prices: `costOfRequest`, `costOfRepeatedRequests`,
-`monthlyCost`, `savingFraction` and `formatUsd` take a price as an argument, so
-the arithmetic can be tested without the price table existing yet. Inputs are
-validated, so a negative token count or a NaN price throws instead of producing
-a quiet wrong number.
-
-**Learned:** keeping prices out of the maths is what makes the maths testable.
-The first version read prices from a module and every test had to know a real
-price to assert anything; splitting the two meant the tests could use round
-numbers and the price table could change without touching them.
-
-**Stuck on:** nothing that stopped work. The open question was where the price
-table should live and how to keep a source per model, which became Day 3.
-
-**Tomorrow:** build the price table from the providers' own pricing pages, with
-a source URL and a checked date on every record, and document the gaps rather
-than guess a number.
-
-**AI assistance:** the engine and its tests were written with an AI coding
-assistant (Claude, through Instinct) from the assignment brief, then read and
-run before commit. The decisions about what the module should and should not
-contain were mine.
+**AI assistance:** the scaffold, the deployment steps and the cost engine were
+produced with an AI coding assistant (Claude, through Instinct) working from the
+brief, reviewed file by file and built and tested before committing. The
+decision about what the engine should and should not contain was mine.
 
 ## Day 3 — 20 December 2026
 
@@ -168,3 +158,60 @@ the results permalink with its link preview, and email capture into a real store
 with an AI coding assistant (Claude, through Instinct) from the brief, then read, run and tested
 before each commit. The decisions about lever order, what the quality setting is allowed to change,
 and when the page should refuse to sell anything were mine.
+
+**The repair, in the early hours of 22 December.** Most of what happened after
+the Day 4 commits was not new work. The uploads that evening landed with their
+indentation collapsed and with stray copies left at the repo root, and the
+deployed page was still the old scaffold. The first hours of 22 December went
+on restoring the tree byte for byte from the tested local snapshot: six stray
+files deleted, twenty-two files re-uploaded, and each one checked against the
+snapshot hash before its commit. Then all 26 files were pulled back through the
+GitHub contents API and diffed against the snapshot until every one matched
+exactly, the build went green, and the live page showed the form and the results
+for the first time. No feature was written in those hours, and this entry says
+so rather than counting them as Day 4 delivery.
+
+## Day 5 — 2026-12-22
+
+**Hours worked:** about 2 hours, morning and midday.
+
+**Shipped today:**
+
+- `ARCHITECTURE.md`: the five layers and what each one owns, the data flow from
+  form to report, and the decisions that would otherwise be invisible in the
+  code — prices kept out of the maths, the lever order as part of the answer,
+  unsupported reported instead of zero, batch applied to the share that can
+  wait, and the report kept pure so its dollars can be asserted in tests.
+- `TESTS.md`: all 62 tests by file, what each one proves, how to run the three
+  checks, and an honest list of what is not covered — no component or end-to-end
+  test, no automatic price scrape, and browser storage only exercised by hand.
+- `PROMPTS.md`: how the AI assistant was used, the standing rules it worked
+  under, what was asked for each day, and what it did not do. Written plainly
+  rather than as a transcript, and it says so.
+- `.github/workflows/ci.yml`: tests, `tsc --noEmit` and `next build` on every
+  push and pull request to main, on Node 20, with `npm ci`.
+- `package-lock.json` committed for the first time, so CI installs the exact
+  tree that was tested rather than whatever the ranges resolve to that day.
+- `BUILD_LOG.md` itself: two entries both headed Day 2 were merged into one, and
+  the repair above is now part of the record.
+
+**Learned:** writing the architecture down after the code is written is worth
+more than writing it before. Three decisions I had made by feel turned out to be
+load-bearing when I had to state them: that the report never reads the clock or
+the network, that `unsupported` is a different answer from zero, and that the
+lever order changes the number. A reviewer reading only the code would have had
+to infer all three.
+
+**Stuck on:** `CUSTOMER_CONVERSATIONS.md` is still not written. The brief asks
+for three conversations with initials, consent and rough spend, and I am not
+going to write them up until the notes are in front of me rather than from
+memory. `RETRO.md` is tomorrow's, once the week is finished.
+
+**Tomorrow:** the customer conversations file from the actual notes, `RETRO.md`
+with the AI disclosure, a last read against the brief's file list, and the
+submission itself.
+
+**AI assistance:** the four documents and the CI file were drafted with an AI
+coding assistant (Claude, through Instinct) working from the code and the brief,
+then read and corrected against both. The judgement about what to claim in them,
+including refusing to write the customer conversations from memory, was mine.
