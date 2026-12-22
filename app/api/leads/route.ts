@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { newReportId, publicReport, validateLead } from "@/lib/leads";
 import { checkLeadLimit } from "@/lib/limits";
-import { insertRow } from "@/lib/db";
+import { dbConfig, insertRow } from "@/lib/db";
 import { reportUrl, sendReportEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -38,6 +38,18 @@ export async function POST(request: Request) {
   const limit = await checkLeadLimit(ip);
   if (!limit.allowed) {
     return NextResponse.json({ ok: false, error: limit.reason }, { status: 429 });
+  }
+
+  if (!dbConfig()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "not_configured",
+        error:
+          "Saved links are switched off in this build. The report above is the whole thing, and your entries stay in this browser.",
+      },
+      { status: 503 },
+    );
   }
 
   const report = (body as { report?: unknown }).report;
