@@ -79,9 +79,11 @@ pretends to work.
 
 - No component or end-to-end tests; the checks are unit tests on the pure
   functions plus a manual pass through the UI.
-- The email needs a verified sending domain for arbitrary recipients. On the
-  Resend free tier without a domain, `onboarding@resend.dev` only delivers to
-  the account owner, which is enough to prove the path works and not enough to
-  email a stranger.
+- The email leg is not live on the deployed build. Saving a report creates the
+  public link and stores it, and the page then says "email is not configured"
+  rather than pretending it sent something. The code path is the Gmail API
+  (`lib/email.ts`) with Resend as a fallback; it needs an OAuth client on the
+  owner's own Google Cloud project. Until that exists: the link works, the
+  email does not.
 - The public report page is server-rendered per request; a cache would be the
   next thing to add at volume.
