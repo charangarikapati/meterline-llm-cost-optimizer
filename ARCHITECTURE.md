@@ -89,3 +89,42 @@ No accounts, no server, no database. The workload lives in the browser and the
 page works with the network off after load. There is no model call in the
 product; the intelligence is the price table and the arithmetic, and both are
 checkable by hand.
+
+## The intake, the lead and the public report
+
+Three flows were added after the first architecture pass; they keep the same
+rule as the rest of the app, that the only untrusted input is the model's reply.
+
+```
+plain English  ->  POST /api/intake  ->  Gemini (JSON mode, 900 tokens, 12s)
+                          |                     |
+                    rate limit +          validateIntakePayload
+                    daily spend cap       (schema, ranges, known models)
+                          |                     |
+                          +--> { lines, inferred[] } -> form, with estimates marked
+                          |
+                    any failure -> { ok: false } -> the manual form is untouched
+
+form + report  ->  POST /api/leads  ->  validateLead -> Supabase (reports, leads)
+                          |                     |
+                    per-IP limit          publicReport() strips email/company
+                          |
+                    Resend email with /r/<id>
+
+/r/<id>  ->  Supabase select by id  ->  server-rendered page + generated OG image
+```
+
+Why the model cannot corrupt the numbers: `modelId` must exist in `lib/models.ts`
+or the whole reply is rejected, so a made-up model can never be priced. Numbers
+are clamped, shares accept `0.6` or `60`, and unknown task types and quality
+levels fall back to the safest value rather than being passed through.
+
+Why the spend cap is enforced in the database: serverless instances do not share
+memory, so `llm_calls` rows are the only honest place to count from. The check
+sums today's rows before the call and writes one row after it, including failed
+calls, so a loop of failures still costs against the ceiling.
+
+What happens at the cap: the route returns a 429 with a sentence the UI shows
+("the daily AI budget is used up, the manual form still works") and no request
+leaves the server. The manual path has no LLM in it at all, so the tool keeps
+working with the AI off, which the brief requires.
