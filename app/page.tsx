@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { formatUsd } from "@/lib/cost";
 import { findModel } from "@/lib/models";
 import { LEVER_ORDER } from "@/lib/levers";
@@ -28,20 +29,35 @@ const LEVER_LABELS: Record<string, string> = {
   committed: "Committed capacity",
 };
 
+function FieldLabel({ children, estimated }: { children: ReactNode; estimated?: boolean }) {
+  return (
+    <span className="text-xs font-medium text-neutral-700">
+      {children}
+      {estimated ? (
+        <span className="ml-1 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+          estimated
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function PercentInput({
   value,
   onChange,
   label,
   hint,
+  estimated,
 }: {
   value: number;
   onChange: (next: number) => void;
   label: string;
   hint: string;
+  estimated?: boolean;
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium text-neutral-700">{label}</span>
+      <FieldLabel estimated={estimated}>{label}</FieldLabel>
       <span className="mt-1 flex items-center gap-2">
         <input
           type="number"
@@ -69,16 +85,18 @@ function NumberInput({
   label,
   hint,
   suffix,
+  estimated,
 }: {
   value: number;
   onChange: (next: number) => void;
   label: string;
   hint?: string;
   suffix?: string;
+  estimated?: boolean;
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium text-neutral-700">{label}</span>
+      <FieldLabel estimated={estimated}>{label}</FieldLabel>
       <span className="mt-1 flex items-center gap-2">
         <input
           type="number"
@@ -105,12 +123,14 @@ function LineCard({
   onChange,
   onRemove,
   canRemove,
+  inferred = [],
 }: {
   line: WorkloadLine;
   index: number;
   onChange: (next: WorkloadLine) => void;
   onRemove: () => void;
   canRemove: boolean;
+  inferred?: string[];
 }) {
   const errors = validateLine(line);
   const providers = useMemo(() => providerOptions(), []);
@@ -179,16 +199,19 @@ function LineCard({
 
         <NumberInput
           label="Requests per month"
+          estimated={inferred.includes("requestsPerMonth")}
           value={line.requestsPerMonth}
           onChange={(next) => onChange({ ...line, requestsPerMonth: next })}
         />
         <NumberInput
           label="Average input tokens per request"
+          estimated={inferred.includes("inputTokensPerRequest")}
           value={line.inputTokensPerRequest}
           onChange={(next) => onChange({ ...line, inputTokensPerRequest: next })}
         />
         <NumberInput
           label="Average output tokens per request"
+          estimated={inferred.includes("outputTokensPerRequest")}
           value={line.outputTokensPerRequest}
           onChange={(next) => onChange({ ...line, outputTokensPerRequest: next })}
         />
@@ -232,17 +255,32 @@ function LineCard({
 
         <PercentInput
           label="Repeated prefix"
+          estimated={inferred.includes("prefixShare")}
           value={line.prefixShare}
           onChange={(next) => onChange({ ...line, prefixShare: next })}
           hint="Share of input that is the same every call: system prompt, shared context."
         />
         <PercentInput
           label="Can wait 24 hours"
+          estimated={inferred.includes("waitShare")}
           value={line.waitShare}
           onChange={(next) => onChange({ ...line, waitShare: next })}
           hint="Share of traffic that is not urgent and can use batch pricing."
         />
       </div>
+
+      {inferred.some((field) => ["modelId", "taskType", "quality"].includes(field)) ? (
+        <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Estimated from your description:{" "}
+          {inferred
+            .filter((field) => ["modelId", "taskType", "quality"].includes(field))
+            .map((field) =>
+              field === "modelId" ? "the model" : field === "taskType" ? "the task type" : "the quality bar",
+            )
+            .join(", ")}
+          . Check them before you trust the number.
+        </p>
+      ) : null}
 
       {Object.keys(errors).length > 0 ? (
         <ul className="mt-3 space-y-1 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -362,42 +400,215 @@ function LineResult({ report, index }: { report: Report["lines"][number]; index:
   );
 }
 
-function EmailSignup({ title, blurb, cta }: { title: string; blurb: string; cta: string }) {
-  const [email, setEmail] = useState("");
-  const [done, setDone] = useState(false);
+type ExtractedLine = { line: WorkloadLine; inferred: string[] };
+
+function IntakeBox({ onExtract }: { onExtract: (lines: ExtractedLine[], notes: string[]) => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    setError(null);
+    setNotes([]);
+    try {
+      const response = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ description: text }),
+      });
+      const data = (await response.json()) as {
+        ok: boolean;
+        lines?: ExtractedLine[];
+        notes?: string[];
+        error?: string;
+      };
+      if (!data.ok || !data.lines) {
+        setError(data.error ?? "Could not read that. Fill the form in below instead.");
+        return;
+      }
+      onExtract(data.lines, data.notes ?? []);
+      setNotes(data.notes ?? []);
+    } catch {
+      setError("The model did not answer, so the form below still works.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4">
-      <h3 className="text-sm font-semibold text-neutral-900">{title}</h3>
-      <p className="mt-1 text-xs text-neutral-600">{blurb}</p>
-      {done ? (
-        <p className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-          Saved on this device. Email delivery is wired in the next build.
-        </p>
-      ) : (
-        <form
-          className="mt-3 flex flex-col gap-2 sm:flex-row"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!email.includes("@")) return;
-            setDone(true);
-          }}
-        >
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@company.com"
-            className="flex-1 rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
+      <h2 className="text-sm font-semibold text-neutral-900">Describe it in plain English</h2>
+      <p className="mt-1 text-xs text-neutral-600">
+        For example: &ldquo;We run a support bot on GPT-class models, about 40k chats a month, long system
+        prompt, and a nightly job that tags 200k tickets.&rdquo; We fill the form in below and mark
+        anything we had to estimate. Nothing is calculated until you press the button.
+      </p>
+      <form className="mt-3 space-y-2" onSubmit={submit}>
+        <textarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          rows={3}
+          maxLength={1200}
+          placeholder="What do you run, on which model, and how much?"
+          className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+        />
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+            disabled={busy || !text.trim()}
+            className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
           >
-            {cta}
+            {busy ? "Reading it…" : "Fill the form from this"}
           </button>
-        </form>
-      )}
+          <span className="text-[11px] text-neutral-500">
+            AI reads the text once. If it fails, the manual form stays exactly as it is.
+          </span>
+        </div>
+      </form>
+      {error ? (
+        <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{error}</p>
+      ) : null}
+      {notes.length > 0 ? (
+        <ul className="mt-2 space-y-1 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function SaveReportForm({ report }: { report: Report }) {
+  const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const [band, setBand] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ url: string; emailSent: boolean; emailNote: string | null } | null>(
+    null,
+  );
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email,
+          company,
+          role,
+          spendBand: band || undefined,
+          report,
+        }),
+      });
+      const data = (await response.json()) as {
+        ok: boolean;
+        url?: string;
+        emailSent?: boolean;
+        emailNote?: string | null;
+        error?: string;
+      };
+      if (!data.ok || !data.url) {
+        setError(data.error ?? "Could not save it just now.");
+        return;
+      }
+      setSaved({ url: data.url, emailSent: Boolean(data.emailSent), emailNote: data.emailNote ?? null });
+    } catch {
+      setError("Could not save it just now. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (saved) {
+    return (
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+        <h3 className="text-sm font-semibold text-emerald-900">Saved</h3>
+        <p className="mt-1 text-xs text-emerald-800">
+          This link is public and leaves your email and company out:{" "}
+          <a className="underline" href={saved.url}>
+            {saved.url}
+          </a>
+        </p>
+        <p className="mt-1 text-xs text-emerald-800">
+          {saved.emailSent
+            ? "The link is in your inbox."
+            : saved.emailNote
+              ? `Email not sent (${saved.emailNote}), but the link above works.`
+              : "The link above works."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white p-4">
+      <h3 className="text-sm font-semibold text-neutral-900">Save this report</h3>
+      <p className="mt-1 text-xs text-neutral-600">
+        Email me the link. It gets its own public page with a preview card you can paste anywhere;
+        your email and company stay off it.
+      </p>
+      <form className="mt-3 space-y-2" onSubmit={submit}>
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="you@company.com"
+          className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+        />
+        <div className="grid gap-2 sm:grid-cols-3">
+          <input
+            value={company}
+            onChange={(event) => setCompany(event.target.value)}
+            placeholder="Company (optional)"
+            maxLength={120}
+            className="rounded-md border border-neutral-300 px-3 py-2 text-sm"
+          />
+          <input
+            value={role}
+            onChange={(event) => setRole(event.target.value)}
+            placeholder="Role (optional)"
+            maxLength={120}
+            className="rounded-md border border-neutral-300 px-3 py-2 text-sm"
+          />
+          <select
+            value={band}
+            onChange={(event) => setBand(event.target.value)}
+            className="rounded-md border border-neutral-300 px-3 py-2 text-sm"
+          >
+            <option value="">Spend a month (optional)</option>
+            <option value="under-100">Under $100</option>
+            <option value="100-1000">$100 to $1,000</option>
+            <option value="1000-10000">$1,000 to $10,000</option>
+            <option value="over-10000">Over $10,000</option>
+            <option value="not-sure">Not sure</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:bg-neutral-300"
+          >
+            {busy ? "Saving…" : "Email me the link"}
+          </button>
+          <span className="text-[11px] text-neutral-500">No login, no newsletter, one email.</span>
+        </div>
+      </form>
+      {error ? (
+        <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{error}</p>
+      ) : null}
     </div>
   );
 }
@@ -406,6 +617,7 @@ export default function Home() {
   const [lines, setLines] = useState<WorkloadLine[]>([]);
   const [report, setReport] = useState<Report | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [inferred, setInferred] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     const stored = parseLines(window.localStorage.getItem(STORAGE_KEY));
@@ -438,6 +650,18 @@ export default function Home() {
       </header>
 
       <section className="mt-8">
+        <IntakeBox
+          onExtract={(extracted, _notes) => {
+            setLines(extracted.map((entry) => entry.line));
+            setInferred(
+              Object.fromEntries(extracted.map((entry) => [entry.line.id, entry.inferred])),
+            );
+            setReport(null);
+          }}
+        />
+      </section>
+
+      <section className="mt-8">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
             Your workload
@@ -461,6 +685,7 @@ export default function Home() {
               line={line}
               index={index}
               canRemove={lines.length > 1}
+              inferred={inferred[line.id] ?? []}
               onChange={(next) =>
                 setLines((current) => current.map((item) => (item.id === next.id ? next : item)))
               }
@@ -576,13 +801,7 @@ export default function Home() {
             </div>
             <div className="space-y-4">
               <LeverChart report={report} />
-              {report.headline === "nothing" || report.headline === "modest" ? (
-                <EmailSignup
-                  title="Tell me when prices drop for my stack"
-                  blurb="We will email you when a model in your stack changes price, so you can re-run this."
-                  cta="Notify me"
-                />
-              ) : null}
+              <SaveReportForm report={report} />
             </div>
           </div>
 
