@@ -47,6 +47,14 @@ Second, the OAuth app is External and still in Testing, so the consent screen is
 unverified and the 100-user cap applies; Google would require verification for a
 product. The refresh token lives in Vercel's environment, never in this repo.
 
+Third, and the one most likely to be noticed: Google expires refresh tokens for
+Testing-mode apps after seven days. This token was issued on 22 December 2026, so
+it is expected to die around 29 December 2026. Rather than publish an unverified
+app to get around it, the send path was taught to fail honestly: if the token is
+expired or rejected, the page says the email could not be sent and leaves the
+working link on screen. A reviewer after the 29th sees that sentence, not a
+broken button, and not a lie.
+
 ## AI assistance
 
 This was built with an AI coding assistant (Claude, through Instinct) doing much
