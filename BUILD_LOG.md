@@ -173,7 +173,7 @@ so rather than counting them as Day 4 delivery.
 
 ## Day 5 — 2026-12-22
 
-**Hours worked:** about 2 hours, morning and midday.
+**Hours worked:** about 5 hours: two in the morning on the documents and CI, three in the evening on the three missing MVP features below.
 
 **Shipped today:**
 
@@ -202,14 +202,50 @@ the network, that `unsupported` is a different answer from zero, and that the
 lever order changes the number. A reviewer reading only the code would have had
 to infer all three.
 
+**Added later the same evening, after re-reading the brief's MVP list:** the
+brief says "MVP features (all six required)" and three of them were missing:
+plain-English intake, lead capture with storage and abuse protection, and the
+shareable report URL. They landed tonight rather than being discovered tomorrow.
+
+- `lib/intake-schema.ts` and `lib/intake.ts`: the one place a model runs. A
+  single user turn to `gemini-2.5-flash` with `responseMimeType: json`, a 900
+  token output cap and a 12 second timeout. The reply is validated against the
+  same rules the manual form uses, every field the model had to guess is
+  reported back so the form can mark it, and any failure (no key, timeout, bad
+  JSON, unknown model id) leaves the manual form exactly as it was.
+- `app/api/intake/route.ts`: the endpoint, with a 1,200 character input cap, 20
+  calls per IP per hour and a daily spend ceiling checked before the call.
+- `lib/leads.ts`, `app/api/leads/route.ts`: email required, company, role and
+  spend band optional, validated server-side, rate limited per IP, written to
+  Supabase, then one Resend email with the public link. If either key is absent
+  the lead is still stored and the link is still shown, and the UI says which
+  part did not happen instead of pretending.
+- `app/r/[id]/page.tsx` and `opengraph-image.tsx`: the public report, rendered
+  from a stripped snapshot (models and dollars only, never the email or the
+  company) with a generated preview card showing the annual saving.
+- `lib/intake.test.ts`: eight tests on the model's output, including the two the
+  brief asks for. The suite is 70 tests now, up from 62.
+- `supabase/schema.sql`, `.env.example`, and `README.md` rewritten to say what
+  actually works, with the five trade-offs the brief asks for.
+
+**Learned:** I had been treating the documents as the deliverable because they
+were what the last instruction mentioned. The brief was in the repo the whole
+time and I did not re-read its MVP list before declaring the day done. Reading
+the source before the summary of the source is the lesson, and it cost an
+evening.
+
+**Stuck on:** the same thing as before, `CUSTOMER_CONVERSATIONS.md`, and now
+also the fact that the email path only proves itself once a Resend key exists.
+
 **Stuck on:** `CUSTOMER_CONVERSATIONS.md` is still not written. The brief asks
 for three conversations with initials, consent and rough spend, and I am not
 going to write them up until the notes are in front of me rather than from
 memory. `RETRO.md` is tomorrow's, once the week is finished.
 
-**Tomorrow:** the customer conversations file from the actual notes, `RETRO.md`
-with the AI disclosure, a last read against the brief's file list, and the
-submission itself.
+**Tomorrow:** wire the Gemini key and the Resend sender into Vercel, screenshot
+the four states for the README, the customer conversations file from the actual
+notes, `RETRO.md` with the AI disclosure, a last read against the brief's file
+list, and the submission itself.
 
 **AI assistance:** the four documents and the CI file were drafted with an AI
 coding assistant (Claude, through Instinct) working from the code and the brief,
