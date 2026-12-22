@@ -251,3 +251,26 @@ list, and the submission itself.
 coding assistant (Claude, through Instinct) working from the code and the brief,
 then read and corrected against both. The judgement about what to claim in them,
 including refusing to write the customer conversations from memory, was mine.
+
+## Day 5, 7:20 PM: the build with no keys
+
+The evaluator may open the site before the keys land, so I made the empty state
+a designed state rather than an error page. The page now asks the server what
+this build can do, decided from the environment, and passes three booleans down:
+intake, saving, email.
+
+- With no model key or storage key, the plain-English panel renders as a
+  switched-off box that says so and points at the manual form, instead of a
+  textarea that returns an error after a click.
+- The save card says shared links are off, that the report on screen is the whole
+  report, and that entries stay in the browser. No form, no retry-forever message.
+- `/r/[id]` answers "Saved report links are switched off in this build" rather
+  than "this report is not here", which was true but read like a broken link.
+- The two API routes return `code: "not_configured"` with plain copy, so any
+  other client of them can tell a limit from a failure.
+- The calculator still runs in full with nothing configured, because it never
+  calls the network.
+
+**AI assistance:** written by the AI coding assistant (Claude, through Instinct)
+against the running build, then checked by loading the page with no environment
+variables set and by the two new unit tests.
