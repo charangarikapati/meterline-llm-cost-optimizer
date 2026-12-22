@@ -588,9 +588,9 @@ function SaveReportForm({
         <p className="mt-1 text-xs text-emerald-800">
           {saved.emailSent
             ? "The link is in your inbox."
-            : saved.emailNote
-              ? `Email not sent (${saved.emailNote}), but the link above works.`
-              : "The link above works."}
+            : `The email could not be sent, so use the link above.${
+                saved.emailNote ? ` (${saved.emailNote})` : ""
+              }`}
         </p>
       </div>
     );
