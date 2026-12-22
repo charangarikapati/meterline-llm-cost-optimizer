@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { selectOne } from "@/lib/db";
+import { dbConfig, selectOne } from "@/lib/db";
 import { formatUsd } from "@/lib/cost";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +48,24 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  if (!dbConfig()) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <p className="text-xs uppercase tracking-wide text-neutral-500">Meterline report</p>
+        <h1 className="mt-2 text-2xl font-semibold">Saved report links are switched off in this build</h1>
+        <p className="mt-3 text-neutral-600">
+          A shared link needs a storage key, and none is wired up here, so there is nothing at this
+          address. The calculator itself runs in full:{" "}
+          <a className="underline" href="/">
+            run your own numbers
+          </a>
+          .
+        </p>
+      </main>
+    );
+  }
+
   const report = await loadReport(id);
 
   if (!report) {
