@@ -274,3 +274,16 @@ intake, saving, email.
 **AI assistance:** written by the AI coding assistant (Claude, through Instinct)
 against the running build, then checked by loading the page with no environment
 variables set and by the two new unit tests.
+
+
+## Day 5, 9:00 PM: keys wired into production
+
+The Supabase URL, the service-role key and the Gemini key are now set as
+production environment variables on the Vercel project, so the plain-English
+box and the saved report links are live rather than switched off. The empty
+state above is still what the code does when a key is missing; it is not a
+special build.
+
+**AI assistance:** the wiring was done by the AI coding assistant (Claude,
+through Instinct) at Charan's instruction, with the keys entered directly into
+Vercel and never written into the repository.
