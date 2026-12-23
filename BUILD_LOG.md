@@ -304,3 +304,26 @@ real product, which would need Google's verification.
 **AI assistance:** the console work, the token exchange and this entry were done
 by the AI coding assistant (Claude, through Instinct) with Charan's approval of
 the Google prompt and the consent screen.
+
+## Day 6, 5:50 PM: the demo, the contrast, and the numbers
+
+Three things changed today, all of them small and all of them visible.
+
+The demo video now sits at `/demo.mp4` and is linked near the top of the README:
+63 seconds, captioned throughout, no audio, showing the plain-English intake,
+the review step, the calculation, the save and the public report. It is served
+from the deployment itself, so the link cannot rot separately from the app.
+
+The buttons failed accessibility on the first Lighthouse pass (94). The primary
+button was white on a green that measured 3.9:1 against white text. Moving the
+primary and hover states to emerald-700 and emerald-800 took that to 100, and the
+app icon (`app/icon.svg`) went in at the same time so the tab no longer shows a
+blank square. The mobile pass now reads Performance 100, Accessibility 100, Best
+practices 100, up from 100 / 94 / 96.
+
+The commit days are five: 19, 20, 21, 22 and 23 December, counted in UTC, which
+is what the repository records.
+
+**AI assistance:** the demo recording script, the contrast change, the icon and
+this entry were produced by the AI coding assistant (Claude, through Instinct) at
+Charan's instruction and under his review of the deployed result.
