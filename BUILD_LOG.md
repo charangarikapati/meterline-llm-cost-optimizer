@@ -321,8 +321,7 @@ it to 100. The tab also had no icon until `app/icon.svg` went in.
 **Stuck on:** nothing blocking. The demo needed a captioned, no-audio cut served
 from the deployment itself, so its link cannot rot separately from the app.
 
-**Tomorrow:** submit the assignment through Internshala before the 24 December
-23:59 deadline.
+**Tomorrow:** submit the assignment before the 24 December 23:59 deadline.
 
 The demo video now sits at `/demo.mp4` and is linked near the top of the README:
 63 seconds, captioned throughout, no audio, showing the plain-English intake,
