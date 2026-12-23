@@ -7,6 +7,8 @@ fill the form by hand, then save a public report with its own preview card.
 
 Live: https://meterline-llm-cost-optimizer-weld.vercel.app/
 
+Demo: [63-second walkthrough](https://meterline-llm-cost-optimizer-weld.vercel.app/demo.mp4) - the plain-English intake, the review step, the calculation, the save and the public report, captioned, no audio.
+
 Meterline is a fictional company built for the Credex Round 1 take-home.
 
 ## Screenshots

@@ -644,7 +644,7 @@ function SaveReportForm({
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:bg-neutral-300"
+            className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:bg-neutral-300"
           >
             {busy ? "Saving…" : "Email me the link"}
           </button>
@@ -766,7 +766,7 @@ export default function Home({
             type="button"
             disabled={!allValid}
             onClick={() => setReport(buildReport(lines))}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-neutral-300"
+            className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
           >
             Calculate my savings
           </button>
@@ -808,7 +808,7 @@ export default function Home({
           </div>
 
           {report.headline === "meterline" ? (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-600 p-5 text-white">
+            <div className="rounded-xl border border-emerald-300 bg-emerald-700 p-5 text-white">
               <h3 className="text-lg font-semibold">
                 That is {formatUsd(report.monthlySavingUsd)} a month on the table
               </h3>
