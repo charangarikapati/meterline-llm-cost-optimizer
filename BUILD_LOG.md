@@ -252,7 +252,7 @@ coding assistant (Claude, through Instinct) working from the code and the brief,
 then read and corrected against both. The judgement about what to claim in them,
 including refusing to write the customer conversations from memory, was mine.
 
-## Day 5, 7:20 PM: the build with no keys
+### Day 5, 7:20 PM: the build with no keys
 
 The evaluator may open the site before the keys land, so I made the empty state
 a designed state rather than an error page. The page now asks the server what
@@ -276,7 +276,7 @@ against the running build, then checked by loading the page with no environment
 variables set and by the two new unit tests.
 
 
-## Day 5, 9:00 PM: keys wired into production
+### Day 5, 9:00 PM: keys wired into production
 
 The Supabase URL, the service-role key and the Gemini key are now set as
 production environment variables on the Vercel project, so the plain-English
@@ -288,7 +288,7 @@ special build.
 through Instinct) at Charan's instruction, with the keys entered directly into
 Vercel and never written into the repository.
 
-## Day 5, 10:35 PM: the email leg is live
+### Day 5, 10:35 PM: the email leg is live
 
 The Gmail OAuth client now exists on the same Google Cloud project as the Gemini
 key, with one scope: send mail as Charan. The client id, client secret, refresh
@@ -305,9 +305,24 @@ real product, which would need Google's verification.
 by the AI coding assistant (Claude, through Instinct) with Charan's approval of
 the Google prompt and the consent screen.
 
-## Day 6, 5:50 PM: the demo, the contrast, and the numbers
+## Day 6 — 2026-12-23
 
-Three things changed today, all of them small and all of them visible.
+**Hours worked:** not recorded as a separate figure; this was one short evening
+pass of edits (the demo video, the contrast fix, the icon and this entry), not a
+build day.
+
+**Shipped today:** the demo video at `/demo.mp4` linked from the top of the
+README, the primary-button contrast fix, `app/icon.svg`, and this entry.
+
+**Learned:** the first Lighthouse pass scored accessibility 94 because white on
+the old green measured 3.9:1 against white text; emerald-700 and emerald-800 took
+it to 100. The tab also had no icon until `app/icon.svg` went in.
+
+**Stuck on:** nothing blocking. The demo needed a captioned, no-audio cut served
+from the deployment itself, so its link cannot rot separately from the app.
+
+**Tomorrow:** submit the assignment through Internshala before the 24 December
+23:59 deadline.
 
 The demo video now sits at `/demo.mp4` and is linked near the top of the README:
 63 seconds, captioned throughout, no audio, showing the plain-English intake,
